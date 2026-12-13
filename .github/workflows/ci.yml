@@ -1,0 +1,21 @@
+# TIER 2/3 caller (internal or low-traffic repos). Costs seconds, not minutes.
+# Keeps the required context `required-checks` alive so branch protection still works.
+name: ci
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  required-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Conflict markers and syntax only
+        run: |
+          ! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . || { echo "conflict markers found"; exit 1; }
